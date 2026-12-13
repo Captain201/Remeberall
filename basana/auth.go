@@ -304,12 +304,12 @@ func (a *App) signedOutPage(w http.ResponseWriter, status int, msg string) {
 	if btn == "" && a.cfg.SSOLoginURL != "" {
 		btn = `<a class="b" href="` + htmlEsc(a.cfg.SSOLoginURL) + `">Sign in with Captain's Tools</a>`
 	}
-	fmt.Fprintf(w, `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BAsana</title><link rel="icon" href="/img/icon-64.png"><meta name="theme-color" content="#161514">
+	fmt.Fprintf(w, `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BAsana</title><link rel="icon" href="/img/icon-64.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#161514">
 <style>html,body{margin:0;height:100%%;background:#161514;color:#f2efe9;font:15px/1.5 system-ui,sans-serif}
-.w{min-height:100%%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.w{min-height:100%%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px))}
 img{width:min(300px,70vw)}p{color:#a39e95;margin:0;max-width:40ch}.b{background:#6fbf73;color:#10200f;padding:11px 20px;border-radius:10px;text-decoration:none;font-weight:600;border:0;font:inherit;cursor:pointer}
-form{display:flex;flex-direction:column;gap:10px;width:min(300px,80vw)}input{background:#232120;color:#f2efe9;border:1px solid #3a3734;border-radius:10px;padding:11px 14px;font:inherit}</style>
+form{display:flex;flex-direction:column;gap:10px;width:min(300px,80vw)}input{background:#232120;color:#f2efe9;border:1px solid #3a3734;border-radius:10px;padding:11px 14px;font:inherit;font-size:16px;min-height:46px;box-sizing:border-box}.b{min-height:46px}</style>
 </head><body><div class="w"><img src="/img/logo-dark.png" alt="BAsana"><p>%s</p>%s</div></body></html>`, htmlEsc(msg), btn)
 }
 
@@ -320,7 +320,7 @@ func htmlEsc(s string) string {
 // publicPaths may be fetched without a session (docs/11 section 2). App shell JS/CSS are NOT public.
 func publicPath(p string) bool {
 	switch p {
-	case "/api/health", "/favicon.ico", "/manifest.webmanifest", "/sw.js", "/sso", "/sso/logout", "/ct/receipt", "/ct/status", "/login":
+	case "/api/health", "/favicon.ico", "/manifest.webmanifest", "/sw.js", "/offline.html", "/sso", "/sso/logout", "/ct/receipt", "/ct/status", "/login":
 		return true
 	}
 	return strings.HasPrefix(p, "/img/logo-") || strings.HasPrefix(p, "/img/icon-")

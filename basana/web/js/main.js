@@ -116,7 +116,7 @@ function paintTop() {
     editor() ? h('button.btn.secondary.sm', { title: 'Create a new project', on: { click: () => newProjectModal() } }, icon('folderplus', 14), h('span', 'Project')) : null,
     editor() ? h('button.btn.primary.sm', { title: 'Create a new task (shortcut: C)', on: { click: () => T.newTaskModal({ projectId: location.pathname.startsWith('/p/') ? +location.pathname.split('/')[2] : undefined }) } }, icon('plus', 14), h('span', 'Task')) : null,
     h('button.ib', { 'aria-label': 'Notifications', style: { position: 'relative' }, on: { click: e => bellPanel(e.currentTarget) } }, icon('bell'), unread ? h('span.badge', { style: { position: 'absolute', top: '0', right: '0', background: 'var(--red)', color: '#fff', borderRadius: '9px', fontSize: '10px', padding: '0 5px', lineHeight: '15px' } }, unread > 9 ? '9+' : unread) : null),
-    h('button.ib', { 'aria-label': 'Account', on: { click: e => menu(e.currentTarget, [{ heading: me.name }, { label: 'Settings', icon: 'settings', onClick: () => go('/settings') }, { label: 'My automations', icon: 'bolt', onClick: () => go('/automations') }, { label: 'Trash', icon: 'trash', onClick: () => go('/trash') }, { label: 'Keyboard shortcuts', icon: 'info', hint: '?', onClick: help }, { label: 'About BAsana', icon: 'info', onClick: () => aboutModal() }, ...(me.ct_url ? [{ label: 'Back to Captain’s Tools', icon: 'globe', onClick: () => { location.href = me.ct_url; } }] : []), ...(me.password_login ? [{ label: 'Sign out', icon: 'user', onClick: () => fetch('/logout', { method: 'POST', headers: { 'X-Requested-With': 'basana' } }).finally(() => { location.href = '/'; }) }] : []), me.admin && { sep: true }, me.admin && { label: 'Admin', icon: 'shield', onClick: () => go('/admin') }], { align: 'right' }) } }, avatar({ id: me.uid, name: me.name }, 28)));
+    h('button.ib', { 'aria-label': 'Account', on: { click: e => menu(e.currentTarget, [{ heading: me.name }, { label: 'Settings', icon: 'settings', onClick: () => go('/settings') }, { label: 'My automations', icon: 'bolt', onClick: () => go('/automations') }, { label: 'Trash', icon: 'trash', onClick: () => go('/trash') }, { label: 'Keyboard shortcuts', icon: 'info', hint: '?', onClick: help }, { label: 'About BAsana', icon: 'info', onClick: () => aboutModal() }, ...(me.ct_url ? [{ label: 'Back to Captain’s Tools', icon: 'globe', onClick: () => { location.href = me.ct_url; } }] : []), ...(me.password_login ? [{ label: 'Sign out', icon: 'user', onClick: signOut }] : []), me.admin && { sep: true }, me.admin && { label: 'Admin', icon: 'shield', onClick: () => go('/admin') }], { align: 'right' }) } }, avatar({ id: me.uid, name: me.name }, 28)));
 }
 function paintBanners() {
   const b = $('#banners'); if (!b) return; clear(b); const g = get('google', 'google');
@@ -193,6 +193,14 @@ export function openPalette(prefill = '') {
 
 // ---------- shortcuts ----------
 const SHORTCUTS = [['Ctrl/Cmd+K  or  /', 'Search and commands'], ['?', 'This help'], ['C', 'New task (editors)'], ['G then D / M / P / C / T / A', 'Go to Home / My Tasks / Projects / Calendar / Timeline / Activity'], ['B / L / T', 'Board / List / Timeline (inside a project)'], ['J / K  or  ↓ / ↑', 'Move the selection through the tasks on screen'], ['Enter', 'Open the selected task'], ['Space', 'Mark the selected task done / not done (editors)'], ['A', 'Assign the selected task (editors)'], ['D', 'Set the due date of the selected task (editors)'], ['Esc', 'Close the top dialog, menu or task panel; otherwise clear the selection'], ['Ctrl/Cmd+click', 'Add or remove a task from a multi-selection (editors)'], ['Shift+click', 'Select every task from the last one you clicked to this one (editors)'], ['@ then ↑ ↓ Enter', 'In a comment: pick someone to mention (Tab also picks)'], ['Shift+Enter  or  Ctrl/Cmd+Enter', 'In a comment: post it (Enter alone adds a new line)']];
+// Sign out ends the session on the server, then removes this browser's copy of the data (IndexedDB) and the
+// cached app shell, so nothing readable is left on a shared or lost phone.
+async function signOut() {
+  try { await fetch('/logout', { method: 'POST', headers: { 'X-Requested-With': 'basana' } }); } catch { }
+  try { await St.clearLocal(); } catch { }
+  try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('basana-')).map(k => caches.delete(k))); } catch { }
+  location.href = '/';
+}
 function help() { openModal({ title: 'Keyboard shortcuts', body: h('table.t', SHORTCUTS.map(([k, d]) => h('tr', h('td', h('code', k)), h('td', d)))), actions: [{ label: 'Close' }] }); }
 let gPending = 0;
 const selId = () => T.cur.id;

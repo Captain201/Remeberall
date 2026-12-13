@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -51,6 +52,9 @@ func newStatic(fsys fs.FS) *staticFiles {
 		hs.Write([]byte(k + s.files[k].etag))
 	}
 	s.build = hex.EncodeToString(hs.Sum(nil))[:12]
+	if f := s.files["/sw.js"]; f != nil {
+		s.files["/sw.js"] = s.prep([]byte(fillServiceWorker(string(f.raw), Version+"-"+s.build, s.shellFiles())), ".js")
+	}
 	if f := s.files["/index.html"]; f != nil {
 		raw := string(f.raw)
 		if strings.Contains(raw, "<head>") {
@@ -65,6 +69,9 @@ func (s *staticFiles) prep(b []byte, ext string) *staticFile {
 	sum := sha256.Sum256(b)
 	f := &staticFile{raw: b, etag: `"` + hex.EncodeToString(sum[:8]) + `"`}
 	f.ctype = mime.TypeByExtension(ext)
+	if ext == ".webmanifest" { // not in Go's built-in table, and the scratch image has no /etc/mime.types
+		f.ctype = "application/manifest+json"
+	}
 	if f.ctype == "" {
 		f.ctype = "application/octet-stream"
 	}
@@ -78,6 +85,31 @@ func (s *staticFiles) prep(b []byte, ext string) *staticFile {
 		}
 	}
 	return f
+}
+
+// shellFiles lists what the service worker precaches: the page ("/") and every static file the app uses,
+// but not the developer test page or the worker itself.
+func (s *staticFiles) shellFiles() []string {
+	out := []string{"/"}
+	for p := range s.files {
+		switch {
+		case p == "/index.html", p == "/sw.js", p == "/test.html", p == "/js/test.js":
+		case strings.HasSuffix(p, ".js"), strings.HasSuffix(p, ".css"), strings.HasSuffix(p, ".png"),
+			strings.HasSuffix(p, ".webmanifest"), strings.HasSuffix(p, ".html"):
+			out = append(out, p)
+		}
+	}
+	sort.Strings(out[1:])
+	return out
+}
+
+// fillServiceWorker puts the cache version and the shell list into sw.js. The version comes from the one
+// Version constant (version.go) plus the files' hash, so a release always starts a new cache, and so does a
+// build whose files changed without a version bump.
+func fillServiceWorker(js, version string, shell []string) string {
+	list, _ := json.Marshal(shell)
+	js = strings.Replace(js, "__BASANA_VERSION__", version, 1)
+	return strings.Replace(js, "__BASANA_SHELL__", string(list), 1)
 }
 
 func compressible(ct string) bool {

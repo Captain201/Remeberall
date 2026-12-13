@@ -8,6 +8,7 @@
   --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --font-head:'Oswald','Arial Narrow',Impact,sans-serif;
   --ease:cubic-bezier(.2,.8,.2,1); --t-fast:120ms; --t:200ms; --t-slow:320ms;
   --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
@@ -231,7 +232,12 @@ span.dchip.priv{color:var(--green);border-color:var(--green)}a.fname{color:var(-
   .tabbar button{flex:1;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;cursor:pointer}.tabbar .on{color:var(--green)}
   .board{scroll-snap-type:x mandatory;padding-bottom:90px}.col{scroll-snap-align:center;width:85vw}
   .dgrid>*{grid-column:span 12!important}.auto{grid-template-columns:1fr}.fgrid{grid-template-columns:90px 1fr}.cal .cd{min-height:70px}
-  .btn,.ib,.nav{min-height:40px}
+  .btn,.ib,.nav{min-height:44px}.ib{min-width:44px}
+  input.in,select.in{min-height:44px;font-size:16px}textarea.in{font-size:16px}
+  .top{padding:calc(8px + var(--safe-t)) calc(12px + var(--safe-r)) 8px calc(12px + var(--safe-l))}
+  .side{padding-top:var(--safe-t);padding-left:var(--safe-l)}
+  .panel{padding-bottom:var(--safe-b)}
+  .pad-v{padding-left:calc(12px + var(--safe-l));padding-right:calc(12px + var(--safe-r))}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* No text selection while dragging or on draggable surfaces */
