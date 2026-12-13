@@ -24,7 +24,7 @@ export async function aboutModal(startTab = 'details') {
       ['Server time', new Date().toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'medium', timeZone: v.tz }) + ' (' + v.tz + ')'],
       ['Go runtime', v.go + ' · ' + v.platform],
       ['Data schema', 'v' + v.schema + ' · revision ' + v.rev],
-      ['Sign-in', v.sso ? 'Captain’s Tools' : v.password_login ? 'Shared password' : 'Open mode (no sign-in)'],
+      ['Sign-in', v.sso ? 'Captain’s Tools' : v.auth_mode === 'accounts' ? 'Local accounts' : v.password_login ? 'Shared password' : 'Open mode (no sign-in)'],
       ['This browser', stale ? 'Out of date (reload to update)' : 'Up to date'],
       ['Connection', S.serverUp ? (S.streamUp ? 'Live' : 'Connecting…') : 'Server unreachable'],
     ];

@@ -28,6 +28,8 @@ type Config struct {
 	SSOAudience string
 	SSOLoginURL string
 	Password    string // BASANA_PASSWORD: shared sign-in password for standalone (open) mode; empty = no sign-in
+	AuthMode    string // AUTH_MODE: "" (auto) or "accounts" (require per-user sign-in even before any account exists)
+	TrustProxy  bool   // TRUST_PROXY: take the client address and scheme from X-Forwarded-For / X-Forwarded-Proto
 	SessionTTL  time.Duration
 	NotifyURL   string
 	BackupKeep  int
@@ -120,6 +122,26 @@ func loadConfig() (Config, error) {
 		return c, err
 	}
 	c.SessionTTL = time.Duration(n) * time.Hour
+	if os.Getenv("SESSION_HOURS") != "" { // the general name; SSO_SESSION_HOURS is kept for existing setups
+		if n, err = num("SESSION_HOURS", 12); err != nil {
+			return c, err
+		}
+		c.SessionTTL = time.Duration(n) * time.Hour
+	}
+	switch m := strings.ToLower(env("AUTH_MODE", "auto")); m {
+	case "auto":
+	case "accounts":
+		c.AuthMode = m
+	default:
+		return c, fmt.Errorf("AUTH_MODE must be auto or accounts (got %q)", m)
+	}
+	switch strings.ToLower(env("TRUST_PROXY", "")) {
+	case "", "0", "false", "no":
+	case "1", "true", "yes":
+		c.TrustProxy = true
+	default:
+		return c, fmt.Errorf("TRUST_PROXY must be true or false (got %q)", os.Getenv("TRUST_PROXY"))
+	}
 	if n, err = num("BACKUP_KEEP", 14); err != nil {
 		return c, err
 	}
@@ -228,8 +250,8 @@ func loadConfig() (Config, error) {
 	if c.Password != "" && c.SSOSecret != "" {
 		log.Printf("[boot] BASANA_PASSWORD is ignored because SSO_SECRET is set (Captain's Tools sign-in is used)")
 	}
-	if c.SSOSecret == "" && c.Password == "" && c.HTTPS() {
-		return c, fmt.Errorf("serving https with no sign-in: set BASANA_PASSWORD or SSO_SECRET (open mode is only allowed over plain http on a private network)")
+	if c.SSOSecret == "" && c.Password == "" && c.AuthMode != "accounts" && c.HTTPS() {
+		return c, fmt.Errorf("serving https with no sign-in: set AUTH_MODE=accounts (and create a user with `basana user add`), BASANA_PASSWORD or SSO_SECRET (open mode is only allowed over plain http on a private network)")
 	}
 	return c, nil
 }

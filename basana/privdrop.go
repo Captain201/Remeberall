@@ -55,3 +55,31 @@ func dropPrivileges() error {
 	}
 	return syscall.Setuid(runUID)
 }
+
+// dropToOwnerOf makes a command-line tool (`basana user`, `basana backup`) run as the user that owns the
+// database, when started as root. Otherwise files it creates (the -wal and -shm files, backups) would belong
+// to root and the server, running as an ordinary user, could no longer open them. The first of the paths that
+// exists decides. If that owner is root, nothing changes.
+func dropToOwnerOf(paths ...string) error {
+	if os.Getuid() != 0 {
+		return nil
+	}
+	for _, p := range paths {
+		st, err := os.Stat(p)
+		if err != nil {
+			continue
+		}
+		sys, ok := st.Sys().(*syscall.Stat_t)
+		if !ok || sys.Uid == 0 {
+			return nil
+		}
+		if err := syscall.Setgroups([]int{}); err != nil {
+			return err
+		}
+		if err := syscall.Setgid(int(sys.Gid)); err != nil {
+			return err
+		}
+		return syscall.Setuid(int(sys.Uid))
+	}
+	return nil
+}

@@ -19,6 +19,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	_ "time/tzdata" // timezones work on the scratch image
@@ -137,13 +138,17 @@ type App struct {
 	lim        *limiter
 	engine     *Engine
 	openOnce   sync.Once
+	loginLim   *loginLimiter
+	// haveAccounts / accountsChecked: see accountsExist (accounts.go)
+	haveAccounts    atomic.Bool
+	accountsChecked atomic.Int64
 	outboxKick chan struct{}
 	stop       chan struct{}
 }
 
 func newApp(cfg Config, db *DB) *App {
 	a := &App{cfg: cfg, db: db, started: time.Now(), hub: newHub(), jti: newJTISet(), lim: &limiter{m: map[string]*bucket{}},
-		outboxKick: make(chan struct{}, 1), stop: make(chan struct{})}
+		outboxKick: make(chan struct{}, 1), stop: make(chan struct{}), loginLim: newLoginLimiter()}
 	a.engine = newEngine(a)
 	return a
 }
@@ -198,7 +203,7 @@ func (a *App) routes() http.Handler {
 
 	a.googleRoutes(mux)
 	mux.Handle("/", a.static)
-	return securityHeadersFor(a.cfg.GoogleEnabled(), a.gate(mux))
+	return securityHeadersFor(a.cfg.GoogleEnabled(), a.secureRequest, a.gate(mux))
 }
 
 // healthcheck asks the local server for /api/health. Exit 0 = healthy. It reads the same settings as the server,

@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bufio"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"os"
 	"strings"
 	"time"
 )
@@ -96,4 +98,16 @@ func (r Row) Num(k string) float64 {
 		return v
 	}
 	return 0
+}
+
+// stdinReader is shared so several reads from a pipe do not lose buffered input.
+var stdinReader = bufio.NewReader(os.Stdin)
+
+// readLine reads one line from stdin without its line ending.
+func readLine() (string, error) {
+	line, err := stdinReader.ReadString('\n')
+	if err != nil && line == "" {
+		return "", err
+	}
+	return strings.TrimRight(line, "\r\n"), nil
 }

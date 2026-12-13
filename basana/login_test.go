@@ -2,11 +2,21 @@ package main
 
 import (
 	"net/http"
+	"time"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 )
+
+// Fast settings for every test in the package: real PBKDF2 cost and the one-second failure delay would make
+// the suite slow without testing anything extra.
+func init() {
+	pbkdf2Iterations = 1000
+	loginFailDelay = 5 * time.Millisecond
+}
+
+const testOrigin = "http://example.com" // httptest requests use Host example.com
 
 func newPasswordApp(t *testing.T) (*App, http.Handler) {
 	t.Helper()
@@ -50,7 +60,7 @@ func TestPasswordLoginFlow(t *testing.T) {
 	}
 
 	// Wrong password: refused, no cookie.
-	if rec := passwordLogin(h, "nope nope", ""); rec.Code != 401 || len(rec.Result().Cookies()) != 0 {
+	if rec := passwordLogin(h, "nope nope", testOrigin); rec.Code != 401 || len(rec.Result().Cookies()) != 0 {
 		t.Fatalf("wrong password: %d", rec.Code)
 	}
 	// A form posted from another site is refused even with the right password.
@@ -59,7 +69,7 @@ func TestPasswordLoginFlow(t *testing.T) {
 	}
 
 	// Right password: session cookie, then the app and API work as the Local admin.
-	rec := passwordLogin(h, "correct horse battery", "")
+	rec := passwordLogin(h, "correct horse battery", testOrigin)
 	if rec.Code != 303 {
 		t.Fatalf("login: %d %s", rec.Code, rec.Body.String())
 	}
@@ -109,7 +119,7 @@ func TestOpenModeWithoutPasswordStillOpen(t *testing.T) {
 	if r := get(h, "/api/me", nil); r.Code != 200 || !strings.Contains(r.Body.String(), `"password_login":false`) {
 		t.Fatalf("open mode /api/me: %d %s", r.Code, r.Body.String())
 	}
-	if r := passwordLogin(h, "anything", ""); r.Code != 303 {
+	if r := passwordLogin(h, "anything", testOrigin); r.Code != 303 {
 		t.Fatalf("POST /login in open mode should just redirect, got %d", r.Code)
 	}
 }

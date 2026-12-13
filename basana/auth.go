@@ -79,19 +79,23 @@ func (a *App) ensureUserSeeds(c *Conn, id string) error {
 
 // authenticate finds the User for a request, or nil.
 func (a *App) authenticate(r *http.Request) *User {
-	if a.cfg.SSOSecret == "" { // open mode (docs/11 section 1)
-		if a.cfg.Password != "" && !a.passwordSession(r) { // standalone with BASANA_PASSWORD (password.go)
+	switch a.authMode() { // accounts.go
+	case authOpen: // docs/11 section 1
+		return a.openUser()
+	case authShared: // BASANA_PASSWORD (login.go)
+		if !a.sessionValid(r) {
 			return nil
 		}
 		return a.openUser()
 	}
+	// Captain's Tools and local accounts: the session row names the User (sessions.go stores only token hashes).
 	ck, err := r.Cookie(cookieName)
 	if err != nil || ck.Value == "" {
 		return nil
 	}
 	var u *User
 	a.db.Do(func(c *Conn) error {
-		s, _ := c.One("SELECT user_id,access,expires FROM sessions WHERE token=?", ck.Value)
+		s, _ := c.One("SELECT user_id,access,expires FROM sessions WHERE token=?", hashToken(ck.Value))
 		if s == nil || s.Int("expires") < time.Now().Unix() {
 			return nil
 		}
@@ -211,7 +215,7 @@ func (a *App) handleSSO(w http.ResponseWriter, r *http.Request) {
 	name, _ := p["name"].(string)
 	email, _ := p["email"].(string)
 	var allowed bool
-	token := randHex(32)
+	var token string
 	err = a.db.Tx(func(c *Conn) error {
 		ok, e := a.upsertUser(c, id, name, email, role, access)
 		if e != nil {
@@ -228,8 +232,7 @@ func (a *App) handleSSO(w http.ResponseWriter, r *http.Request) {
 		if access == "editor" {
 			acc = "editor"
 		}
-		_, _, e = c.Exec("INSERT INTO sessions(token,user_id,access,iat,expires) VALUES(?,?,?,?,?)",
-			token, id, acc, now.UnixMilli(), now.Add(a.cfg.SessionTTL).Unix())
+		token, e = newSession(c, id, acc, a.cfg.SessionTTL)
 		return e
 	})
 	a.hub.wake()
@@ -242,8 +245,8 @@ func (a *App) handleSSO(w http.ResponseWriter, r *http.Request) {
 		a.signedOutPage(w, 403, "Your BAsana access has been paused by an Admin.")
 		return
 	}
-	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: token, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode,
-		Secure: a.cfg.HTTPS(), MaxAge: int(a.cfg.SessionTTL.Seconds())})
+	a.endSession(r)
+	a.setSessionCookie(w, r, token)
 	log.Printf("[sso] signed in user %s (%s)", id, access)
 	next := "/"
 	if n, ok := p["next"].(string); ok {
@@ -291,9 +294,14 @@ func (a *App) signedOutPage(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	btn := ""
-	if a.passwordMode() {
+	switch a.authMode() {
+	case authAccounts:
+		btn = `<form method="post" action="/login"><input name="username" placeholder="Username" aria-label="Username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>` +
+			`<input type="password" name="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required><button class="b" type="submit">Sign in</button></form>`
+	case authShared:
 		btn = `<form method="post" action="/login"><input type="password" name="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required autofocus><button class="b" type="submit">Sign in</button></form>`
-	} else if a.cfg.SSOLoginURL != "" {
+	}
+	if btn == "" && a.cfg.SSOLoginURL != "" {
 		btn = `<a class="b" href="` + htmlEsc(a.cfg.SSOLoginURL) + `">Sign in with Captain's Tools</a>`
 	}
 	fmt.Fprintf(w, `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -347,7 +355,9 @@ func (a *App) gate(next http.Handler) http.Handler {
 		p := r.URL.Path
 		exempt := p == "/sso" || p == "/sso/logout" || p == "/ct/receipt" || p == "/ct/status" || p == "/login" // /login checks Origin itself
 		if isWrite(r.Method) && !exempt {
-			if r.Header.Get("X-Requested-With") != "basana" || !a.sameOrigin(r) {
+			// The custom header cannot be sent cross-site without a CORS preflight, which BAsana never grants;
+			// Origin and Sec-Fetch-Site are checked as well where the browser sends them.
+			if r.Header.Get("X-Requested-With") != "basana" || !a.sameOrigin(r) || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
 				jsonErr(w, 403, "forbidden", "Request refused")
 				return
 			}

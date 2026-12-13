@@ -103,6 +103,12 @@ CREATE INDEX changes_entity ON changes(entity,key);
 CREATE TABLE cmd_log(client_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, at INTEGER NOT NULL, rev INTEGER NOT NULL, response TEXT NOT NULL);
 CREATE TABLE admin_log(id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '');
 `,
+	// 2: local accounts (accounts.go). One row per sign-in name, linked to a users row. Additive only:
+	// nothing existing changes. Passwords are stored only as PBKDF2 hashes (passwords.go).
+	`
+CREATE TABLE accounts(username TEXT PRIMARY KEY COLLATE NOCASE, user_id TEXT NOT NULL UNIQUE, pw_hash TEXT NOT NULL,
+  created TEXT NOT NULL, pw_changed TEXT NOT NULL);
+`,
 }
 
 // migrate brings the database up to date and runs first-run seeds.
