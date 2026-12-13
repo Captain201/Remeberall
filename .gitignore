@@ -1,0 +1,7 @@
+_test-files/
+*.tar.bak
+_docker-build/Load Image.txt
+_docker-build/Load Image Manually.txt
+# Build output and change bundles: kept locally, not in git
+_changes/
+_docker-build/

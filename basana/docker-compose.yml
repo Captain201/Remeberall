@@ -1,0 +1,30 @@
+services:
+  basana:
+    build:
+      context: .
+      args:
+        GIT_SHA: "${GIT_SHA:-unknown}"
+        BUILD_TIME: "${BUILD_TIME:-}"
+    image: basana:latest
+    container_name: basana
+    restart: unless-stopped
+    init: true
+    ports:
+      # HOST_IP pins BAsana to one address of the Docker host (its static LAN IP), so it is not
+      # offered on any other network the host is on (VPN, WSL, etc.). Empty = every address.
+      - "${HOST_IP:-0.0.0.0}:${HOST_PORT:-8880}:8880"
+    volumes:
+      - ./data:/data              # the only thing that needs backing up (database, files, backups)
+    env_file:
+      - .env
+    read_only: true               # root filesystem is read-only; only /data and /tmp are writable
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:                      # needed only for start-up: chown /data, then drop to UID 10001
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true

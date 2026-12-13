@@ -1,0 +1,10 @@
+.env
+data/
+*.tar
+*.tar.gz
+*.exe
+_exports/
+recovery-codes*
+*.db
+*.db-wal
+*.db-shm

@@ -1,0 +1,34 @@
+# OPTIONAL: give the BAsana container its OWN address on your home network (macvlan),
+# instead of sharing the Docker host's address. Linux Docker hosts only: this does NOT work
+# with Docker Desktop on Windows or macOS.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.lan-ip.yml up -d
+#
+# Set these in .env first:
+#   LAN_PARENT_IF   the host's network card, e.g. eth0 or enp3s0   (see: ip -br link)
+#   LAN_SUBNET      your home network, e.g. 192.168.0.0/24
+#   LAN_GATEWAY     your router, e.g. 192.168.0.1
+#   BASANA_IP       the address BAsana gets, e.g. 192.168.0.50
+#
+# Pick a BASANA_IP OUTSIDE your router's DHCP range (or reserve it in the router) so nothing
+# else is handed the same address. BAsana is then at http://BASANA_IP:8880.
+#
+# Note: with macvlan the Docker host itself cannot reach the container's address (a Linux
+# limitation). Every other device on the network can.
+
+services:
+  basana:
+    ports: !reset []              # not used: the container answers on its own address
+    networks:
+      lan:
+        ipv4_address: ${BASANA_IP:?set BASANA_IP in .env}
+
+networks:
+  lan:
+    driver: macvlan
+    driver_opts:
+      parent: ${LAN_PARENT_IF:?set LAN_PARENT_IF in .env}
+    ipam:
+      config:
+        - subnet: ${LAN_SUBNET:?set LAN_SUBNET in .env}
+          gateway: ${LAN_GATEWAY:?set LAN_GATEWAY in .env}

@@ -1,0 +1,11 @@
+.env
+data/
+*.tar
+.git
+.gitignore
+docs/
+tests/perf/
+*.md
+!README.md
+# CHANGELOG.md is compiled into the binary (About -> What's new)
+!CHANGELOG.md

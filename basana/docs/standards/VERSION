@@ -1,0 +1,6 @@
+standards-set 1.2
+issued 2026-11-11
+notifications-contract 1 (+ read status sync, section 14)
+sso-protocol 1 (+ proposed next)
+app-baseline 1
+development-rules 1
