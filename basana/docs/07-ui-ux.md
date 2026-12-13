@@ -186,7 +186,7 @@ Bell with unread badge in the top bar; panel slides under it (popover on desktop
 ## 12. Icons and images
 
 - Icon set: the inline SVG `icon(name)` helper from quote-register (extend as needed). No icon fonts, no CDN.
-- Brand: `web/img/icon-b-white.png` for dark backgrounds, `logo-dark.png` (white text) in the sidebar and sign-in page, favicon from `icon-64.png`. See [`02-architecture.md`](02-architecture.md) assets table.
+- Brand: `logo-dark.png` (Remeberall wide logo, transparent) in the sidebar, loading screen and sign-in page; the anchor badge `icon-*.png` for the favicon, collapsed sidebar and installed app. See [`02-architecture.md`](02-architecture.md) assets table.
 - Name is written exactly **BAsana** in all visible text, the manifest and the page title (`BAsana`).
 
 ## 13. States every view must handle

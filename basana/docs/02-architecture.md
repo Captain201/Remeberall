@@ -166,13 +166,9 @@ The icons and logos supplied by the owner live in `web/img/`. The supplied files
 
 | File | Use |
 |---|---|
-| `icon-b-white.png` | White B on green circle: the main icon (favicon, sidebar, PWA) |
-| `icon-b-black.png` | Black B on green circle: for light surfaces |
-| `logo-dark.png` | Captain wide logo with white text, for dark backgrounds (signed-out page, About) |
-| `logo-dark-alt.png` | Second white-text variant supplied (kept for reference) |
-| `logo-light.png` | Wide logo with black text, for light backgrounds |
-| `icon-64.png` `icon-180.png` `icon-192.png` `icon-512.png` | Generated from `icon-b-white.png` |
-| `icon-maskable-512.png` | Generated: the icon at 70% scale on a solid `#161514` square, for Android adaptive icons |
+| `logo-dark.png` | Remeberall wide logo (anchor badge, "Remeberall / Billabong Ct Organiser"), transparent background, for dark surfaces (sidebar, loading screen, sign-in page) |
+| `icon-64.png` `icon-180.png` `icon-192.png` `icon-512.png` | The anchor badge, generated from the square source artwork with `tools/genicons` (favicon, sidebar when collapsed, PWA) |
+| `icon-maskable-512.png` | Generated: the badge at 88% scale on its own `#2b2d31` background, so Android's circular crop keeps the ring whole |
 
 The sidebar brand is the circle icon with the word **BAsana** beside it in Oswald (not an image), so the name is always exactly capitalised and stays sharp.
 
