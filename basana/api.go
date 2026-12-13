@@ -158,7 +158,7 @@ func (a *App) handleTestNotify(w http.ResponseWriter, r *http.Request, u *User) 
 		jsonOK(w, map[string]any{"ok": false, "error": "Captain's Tools notifications aren't configured (CT_NOTIFY_URL and SSO_SECRET)."})
 		return
 	}
-	ev := map[string]any{"id": uuid4(), "type": "basana.test", "level": "low", "title": "BAsana test notification", "message": "If you can read this, BAsana can reach Captain's Tools.",
+	ev := map[string]any{"id": uuid4(), "type": "basana.test", "level": "low", "title": "Remeberall test notification", "message": "If you can read this, Remeberall can reach Captain's Tools.",
 		"to": map[string]any{"users": []string{u.ID}}, "link": "/", "at": nowUTC(), "actor": map[string]any{"id": u.ID, "name": u.Name}}
 	code, body, err := a.ctPost("", "notify", "event", ev)
 	if err != nil {

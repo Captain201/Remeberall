@@ -120,7 +120,7 @@ func migrate(db *DB) error {
 		}
 		have := int(row.Int("user_version"))
 		if have > len(migrations) {
-			return fmt.Errorf("database is from a newer BAsana (schema %d, this build knows %d)", have, len(migrations))
+			return fmt.Errorf("database is from a newer Remeberall (schema %d, this build knows %d)", have, len(migrations))
 		}
 		for i := have; i < len(migrations); i++ {
 			if err := c.Script(migrations[i]); err != nil {

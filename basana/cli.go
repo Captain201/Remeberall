@@ -80,7 +80,7 @@ func runCLI(args []string) (code int, serveArgs []string) {
 }
 
 func usage() {
-	fmt.Fprintf(os.Stderr, "BAsana %s\n\nUsage:\n  basana [flags]              run the server\n  basana healthcheck          check the local server is healthy\n", Version)
+	fmt.Fprintf(os.Stderr, "Remeberall %s\n\nUsage:\n  basana [flags]              run the server\n  basana healthcheck          check the local server is healthy\n", Version)
 	names := make([]string, 0, len(commands))
 	for n := range commands {
 		names = append(names, n)

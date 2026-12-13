@@ -95,7 +95,7 @@ func main() {
 		srv.TLSConfig = tlsConfig(certs)
 		scheme = "https"
 	}
-	log.Printf("[boot] BAsana %s (%s) built %s, listening %s://%s, data %s, db %s, sso=%v, tz=%s",
+	log.Printf("[boot] Remeberall %s (%s) built %s, listening %s://%s, data %s, db %s, sso=%v, tz=%s",
 		Version, commit, built, scheme, cfg.ListenAddr, cfg.DataDir, cfg.DBPath, cfg.SSOSecret != "", cfg.TZ)
 	log.Printf("[boot] admins from BASANA_ADMINS: %d", len(cfg.AdminIDs))
 	app.startBackground()

@@ -267,13 +267,13 @@ function overview(p, edit, member) {
     h('div.card.w-m', h('h3', 'Upcoming milestones'), ms.length ? ms.map(t => h('div.drow', { on: { click: () => T.openTask(t.id) } }, icon('diamond', 14), h('span.tt', t.title), T.dueChip(t))) : h('div.hint', 'No open milestones.')),
     h('div.card.w-m', h('h3', 'Linked folder'), f ? h('div.row', icon('folder', 18), h('a.grow', { href: f.url, target: '_blank', rel: 'noopener noreferrer', title: 'Open this folder in Google Drive (new tab)' }, f.name), member ? h('button.btn.ghost.sm', { title: 'Remove the link (the folder itself is untouched)', on: { click: () => cmd('project.unlink_folder', { id: p.id }) } }, 'Unlink') : null) : h('div.hint', 'No folder linked. Link a Google Drive folder for quick access from this project.'),
       member ? h('button.btn.secondary.sm', { style: { marginTop: '8px' }, title: 'Link a Google Drive folder to this project', on: { click: () => linkFolderModal(p) } }, icon('folder', 13), f ? 'Change folder' : 'Link a Drive folder') : null),
-    h('div.card.w-w', h('h3', 'People'), h('div.row.wrap', [p.owner_id, ...(p.collab || [])].map((u, i) => h('span.chip', { style: { cursor: 'default' } }, avatar(St.user(u), 18), St.uname(u), i === 0 ? ' (owner)' : ''))), p.visibility === 'team' ? h('div.hint', { style: { marginTop: '8px' } }, 'Team project: everyone with BAsana access can see it.') : null)));
+    h('div.card.w-w', h('h3', 'People'), h('div.row.wrap', [p.owner_id, ...(p.collab || [])].map((u, i) => h('span.chip', { style: { cursor: 'default' } }, avatar(St.user(u), 18), St.uname(u), i === 0 ? ' (owner)' : ''))), p.visibility === 'team' ? h('div.hint', { style: { marginTop: '8px' } }, 'Team project: everyone with Remeberall access can see it.') : null)));
 }
 
 // Link a Drive folder: pick it with Google, or paste its address (works even when Google isn't connected).
 export function linkFolderModal(p) {
   const url = h('input.in', { placeholder: 'https://drive.google.com/drive/folders/…', 'aria-label': 'Drive folder link', title: 'Paste the address of the Google Drive folder' });
-  const nm = h('input.in', { placeholder: 'Folder name (shown in BAsana)', 'aria-label': 'Folder name', title: 'What to call this folder here' });
+  const nm = h('input.in', { placeholder: 'Folder name (shown in Remeberall)', 'aria-label': 'Folder name', title: 'What to call this folder here' });
   const g = googleState();
   const picker = googleReady() ? h('div', h('button.btn.primary', { title: 'Choose the folder in Google Drive', on: { click: () => drivePicker({ folders: true, multi: false }, async d => { if (d[0]) { const r = await cmd('project.link_folder', { id: p.id, drive_id: d[0].id, name: d[0].name, url: d[0].url }); if (r.ok) { L.close(); toast('Folder linked'); } } }) } }, icon('globe', 14), 'Choose in Google Drive'), h('div.hint', { style: { margin: '10px 0 4px' } }, 'Or paste a link:'))
     : h('p.hint', g.enabled ? 'Google isn’t connected for you yet (Settings, Google). You can still paste the folder’s address below.' : 'Google isn’t set up on this server, so paste the folder’s address below.');

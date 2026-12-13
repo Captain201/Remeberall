@@ -1,4 +1,4 @@
-// "About BAsana": build details any signed-in user can open from the version chip (and the Account menu).
+// "About Remeberall": build details any signed-in user can open from the version chip (and the Account menu).
 import { h, openModal, toast, icon, md } from './core.js';
 import * as St from './store.js';
 import { S } from './store.js';
@@ -8,7 +8,7 @@ let TZ; const when = unix => unix ? new Date(unix * 1000).toLocaleString('en-AU'
 
 export async function aboutModal(startTab = 'details') {
   const body = h('div', h('p.sub', 'Loading…'));
-  const L = openModal({ title: 'About BAsana', body, wide: true, actions: [{ label: 'Close' }] });
+  const L = openModal({ title: 'About Remeberall', body, wide: true, actions: [{ label: 'Close' }] });
   const v = await St.getJSON('/api/version');
   if (!v) { body.replaceChildren(h('p.sub', "Couldn't read the server's details. It may be offline.")); return; }
   const rows = () => {
@@ -38,7 +38,7 @@ export async function aboutModal(startTab = 'details') {
   const details = h('div', table, h('div.row', { style: { marginTop: '12px', gap: '8px' } },
     h('button.btn.secondary.sm', { title: 'Copy these details to paste into a support message', on: { click: async () => { try { await navigator.clipboard.writeText(text()); toast('Copied'); } catch { toast("Couldn't copy", { kind: 'error' }); } } } }, icon('copy', 13), 'Copy details'),
     h('button.btn.secondary.sm', { title: 'Ask the server whether a newer version is running', on: { click: async () => { try { const r = await (await fetch('/api/ping', { cache: 'no-store' })).json(); St.checkBuild(r.build, r.started); toast(S.stale ? 'A new version is ready' : 'You are on the latest version'); paint(); } catch { toast("Couldn't reach the server", { kind: 'error' }); } } } }, 'Check for updates'),
-    h('button.btn.secondary.sm', { title: 'Reload BAsana now', on: { click: () => location.reload() } }, 'Reload')));
+    h('button.btn.secondary.sm', { title: 'Reload Remeberall now', on: { click: () => location.reload() } }, 'Reload')));
   const news = h('div.cl'); let newsLoaded = false;
   const tabBtn = (id, label) => h('button.cl-tab', { type: 'button', role: 'tab', dataset: { t: id }, on: { click: () => show(id) } }, label);
   const tabs = h('div.cl-tabs', { role: 'tablist' }, tabBtn('details', 'Details'), tabBtn('news', 'What’s new'));

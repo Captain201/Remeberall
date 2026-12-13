@@ -1,11 +1,11 @@
-// BAsana service worker (served from the site root, so its scope is the whole app).
+// Remeberall service worker (served from the site root, so its scope is the whole app).
 //
 // - The static app shell (HTML, JS, CSS, icons) is precached in a cache named after the release, so every
 //   release starts a fresh cache and the old ones are deleted when the new worker activates.
 // - Pages and shell files are network-first: online you always get the current files; offline, the cached copy
 //   (or offline.html when nothing is cached yet).
 // - Data is never cached here: /api, downloads (/files), sign-in and Google calls go straight to the network.
-//   BAsana keeps its own working copy of the data in IndexedDB (docs/12), which Sign out deletes.
+//   Remeberall keeps its own working copy of the data in IndexedDB (docs/12), which Sign out deletes.
 
 const VERSION = '__BASANA_VERSION__'; // filled in by the server from Version in version.go plus the files' hash (static.go)
 const CACHE = 'basana-shell-' + VERSION;

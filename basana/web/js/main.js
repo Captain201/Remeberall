@@ -37,15 +37,15 @@ document.addEventListener('click', e => {
 
 // ---------- boot ----------
 function bootScreen(msg, pct, err) {
-  clear(app).append(h('div.boot', h('img.boot-logo', { src: '/img/logo-dark.png', alt: 'BAsana' }), h('div.bar', h('i', { style: { width: Math.round((pct || 0) * 100) + '%' } })), h('p.boot-note', msg),
+  clear(app).append(h('div.boot', h('img.boot-logo', { src: '/img/logo-dark.png', alt: 'Remeberall' }), h('div.bar', h('i', { style: { width: Math.round((pct || 0) * 100) + '%' } })), h('p.boot-note', msg),
     err ? h('button.btn.primary', { on: { click: () => location.reload() } }, 'Try again') : null));
 }
 async function boot() {
   app.className = '';
-  bootScreen('Loading BAsana…', 0.05);
+  bootScreen('Loading Remeberall…', 0.05);
   try {
     await St.init((e, p) => bootScreen('Loading ' + e.replace(/_/g, ' ') + '…', p));
-  } catch (e) { return bootScreen(e.message || 'BAsana could not load.', 0, true); }
+  } catch (e) { return bootScreen(e.message || 'Remeberall could not load.', 0, true); }
   mount();
   const g = new URLSearchParams(location.search).get('google');
   if (g) { const u = new URL(location.href); u.searchParams.delete('google'); history.replaceState({}, '', u); toast(g === 'connected' ? 'Google connected' : "Couldn't connect Google. Check the settings and try again.", { kind: g === 'connected' ? 'info' : 'error' }); }
@@ -66,7 +66,7 @@ function onRoute() {
   shellEl.classList.remove('open');
   // Moving to another page or layout starts with nothing selected; opening or closing a task panel (?task=) does not.
   if (changed) { L.clearSel(); T.setCur(null); paintView(true, true); }
-  paintShell(); Panel.sync(); document.title = (route.title ? route.title(params) + ' · ' : '') + 'BAsana';
+  paintShell(); Panel.sync(); document.title = (route.title ? route.title(params) + ' · ' : '') + 'Remeberall';
 }
 // Only hold a repaint back while the person has typed something unsent; an empty focused box (quick-add) must not block updates.
 function editingInView() { const a = document.activeElement; return !!(a && viewEl && viewEl.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox' && a.value); }
@@ -94,7 +94,7 @@ function paintShell() {
   const stars = new Set(all('stars').map(s => String(s.project_id)));
   const group = (key, label, list) => { if (!list.length) return null; const closed = pref('side_' + key, false); return h('div', h('button.grp', { on: { click: () => cmd('pref.set', { key: 'side_' + key, value: !closed }) } }, icon(closed ? 'right' : 'down', 12), h('span', label)), closed ? null : list.map(p => h('a.nav', { href: '/p/' + p.id, class: path.startsWith('/p/' + p.id) ? 'on' : '', title: p.name }, h('span.pdot', { style: { background: p.colour || '#6fbf73' } }), h('span.t', p.name), p.visibility === 'private' ? icon('lock', 12) : null))); };
   clear(side).append(
-    h('div.logo', miniSide ? h('img.mark', { src: '/img/icon-64.png', alt: 'BAsana', title: 'BAsana' }) : h('div.brand', h('img.wide', { src: '/img/logo-dark.png', alt: 'Captain' }), h('span.app', 'BAsana'))),
+    h('div.logo', miniSide ? h('img.mark', { src: '/img/icon-64.png', alt: 'Remeberall', title: 'Remeberall' }) : h('div.brand', h('img.wide', { src: '/img/logo-dark.png', alt: 'Remeberall' }), h('span.app', 'Remeberall'))),
     h('nav', nav('/', 'home', 'Home'), nav('/my-tasks', 'tasks', 'My Tasks'), nav('/inbox', 'bell', 'Inbox', unread ? h('span.badge', unread > 99 ? '99+' : unread) : null), nav('/calendar', 'calendar', 'Calendar'), nav('/timeline', 'gantt', 'Timeline'), nav('/activity', 'clock', 'Activity'),
       nav('/projects', 'folder', 'All projects'),
       group('star', 'Starred', ps.filter(p => stars.has(String(p.id)))), group('priv', 'Private projects', ps.filter(p => p.visibility === 'private' && !stars.has(String(p.id)))), group('team', 'Team projects', ps.filter(p => p.visibility === 'team' && !stars.has(String(p.id))))),
@@ -105,24 +105,24 @@ function toggleMini() { if (innerWidth < 1024) { shellEl.classList.toggle('open'
 function crumb() {
   const path = location.pathname;
   if (path.startsWith('/p/')) { const p = St.project(path.split('/')[2]); return p ? p.name : 'Project'; }
-  return route && route.title ? route.title(params) : 'BAsana';
+  return route && route.title ? route.title(params) : 'Remeberall';
 }
 function paintTop() {
   const me = S.me, unread = St.unreadCount();
   clear(topEl).append(h('button.ib', { 'aria-label': 'Menu', class: 'burger', style: { display: innerWidth < 1024 ? '' : 'none' }, on: { click: toggleMini } }, icon('menu')), h('div.crumb', h('span', crumb())), h('span.sp'),
     h('span.live', { class: S.serverUp && S.streamUp ? '' : 'down', title: !S.serverUp ? 'Server unreachable. Reconnecting automatically…' : S.streamUp ? 'Live: changes appear as they happen' : 'Reconnecting…' }),
-    S.version ? h('button.ver', { title: 'BAsana version, build details and server uptime', 'aria-label': 'About BAsana', on: { click: () => aboutModal() } }, 'v' + S.version, S.stale ? h('span.dot', { title: 'Update available' }) : null) : null,
+    S.version ? h('button.ver', { title: 'Remeberall version, build details and server uptime', 'aria-label': 'About Remeberall', on: { click: () => aboutModal() } }, 'v' + S.version, S.stale ? h('span.dot', { title: 'Update available' }) : null) : null,
     h('button.search-btn', { 'aria-label': 'Search', on: { click: () => openPalette() } }, icon('search', 15), h('span', 'Search'), h('kbd', navigator.platform.includes('Mac') ? '⌘K' : 'Ctrl K')),
     editor() ? h('button.btn.secondary.sm', { title: 'Create a new project', on: { click: () => newProjectModal() } }, icon('folderplus', 14), h('span', 'Project')) : null,
     editor() ? h('button.btn.primary.sm', { title: 'Create a new task (shortcut: C)', on: { click: () => T.newTaskModal({ projectId: location.pathname.startsWith('/p/') ? +location.pathname.split('/')[2] : undefined }) } }, icon('plus', 14), h('span', 'Task')) : null,
     h('button.ib', { 'aria-label': 'Notifications', style: { position: 'relative' }, on: { click: e => bellPanel(e.currentTarget) } }, icon('bell'), unread ? h('span.badge', { style: { position: 'absolute', top: '0', right: '0', background: 'var(--red)', color: '#fff', borderRadius: '9px', fontSize: '10px', padding: '0 5px', lineHeight: '15px' } }, unread > 9 ? '9+' : unread) : null),
-    h('button.ib', { 'aria-label': 'Account', on: { click: e => menu(e.currentTarget, [{ heading: me.name }, { label: 'Settings', icon: 'settings', onClick: () => go('/settings') }, { label: 'My automations', icon: 'bolt', onClick: () => go('/automations') }, { label: 'Trash', icon: 'trash', onClick: () => go('/trash') }, { label: 'Keyboard shortcuts', icon: 'info', hint: '?', onClick: help }, { label: 'About BAsana', icon: 'info', onClick: () => aboutModal() }, ...(me.ct_url ? [{ label: 'Back to Captain’s Tools', icon: 'globe', onClick: () => { location.href = me.ct_url; } }] : []), ...(me.password_login ? [{ label: 'Sign out', icon: 'user', onClick: signOut }] : []), me.admin && { sep: true }, me.admin && { label: 'Admin', icon: 'shield', onClick: () => go('/admin') }], { align: 'right' }) } }, avatar({ id: me.uid, name: me.name }, 28)));
+    h('button.ib', { 'aria-label': 'Account', on: { click: e => menu(e.currentTarget, [{ heading: me.name }, { label: 'Settings', icon: 'settings', onClick: () => go('/settings') }, { label: 'My automations', icon: 'bolt', onClick: () => go('/automations') }, { label: 'Trash', icon: 'trash', onClick: () => go('/trash') }, { label: 'Keyboard shortcuts', icon: 'info', hint: '?', onClick: help }, { label: 'About Remeberall', icon: 'info', onClick: () => aboutModal() }, ...(me.ct_url ? [{ label: 'Back to Captain’s Tools', icon: 'globe', onClick: () => { location.href = me.ct_url; } }] : []), ...(me.password_login ? [{ label: 'Sign out', icon: 'user', onClick: signOut }] : []), me.admin && { sep: true }, me.admin && { label: 'Admin', icon: 'shield', onClick: () => go('/admin') }], { align: 'right' }) } }, avatar({ id: me.uid, name: me.name }, 28)));
 }
 function paintBanners() {
   const b = $('#banners'); if (!b) return; clear(b); const g = get('google', 'google');
-  if (!S.online) b.append(h('div.banner.off', icon('alert', 15), "You're offline. BAsana is read-only until you reconnect."));
-  else if (!S.serverUp) b.append(h('div.banner.off', icon('alert', 15), "Can't reach the BAsana server. It will reconnect on its own; changes can't be saved until it does. ", h('button.btn.ghost.sm', { title: 'Try to reach the server now', on: { click: () => St.startProbe() } }, 'Retry now')));
-  if (S.stale) b.append(h('div.banner.warn', icon('alert', 15), 'A new version of BAsana is ready. This page will refresh as soon as you are not in the middle of something. ', h('button.btn.ghost.sm', { title: 'Reload now and load the new version', on: { click: () => location.reload() } }, 'Update now')));
+  if (!S.online) b.append(h('div.banner.off', icon('alert', 15), "You're offline. Remeberall is read-only until you reconnect."));
+  else if (!S.serverUp) b.append(h('div.banner.off', icon('alert', 15), "Can't reach the Remeberall server. It will reconnect on its own; changes can't be saved until it does. ", h('button.btn.ghost.sm', { title: 'Try to reach the server now', on: { click: () => St.startProbe() } }, 'Retry now')));
+  if (S.stale) b.append(h('div.banner.warn', icon('alert', 15), 'A new version of Remeberall is ready. This page will refresh as soon as you are not in the middle of something. ', h('button.btn.ghost.sm', { title: 'Reload now and load the new version', on: { click: () => location.reload() } }, 'Update now')));
   if (S.me.readonly) b.append(h('div.banner.ro', icon('lock', 15), 'You have view-only access.'));
   if (g && g.connected && g.state === 'broken') b.append(h('div.banner.warn', icon('alert', 15), 'Google needs to be reconnected. ', h('a', { href: '/settings' }, 'Open settings')));
 }

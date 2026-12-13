@@ -1,6 +1,6 @@
 # Working on BAsana
 
-Read this first in every session. BAsana (exact capitalisation in anything a person reads; lowercase `basana` for ids, paths, cookie and image names) replaces Asana for Captain's admin work.
+Read this first in every session. BAsana (code name; the name people see in the app is **Remeberall**; lowercase `basana` for ids, paths, cookie and image names) replaces Asana for Captain's admin work.
 
 ## Read before coding
 1. `CONTEXT.md`: the glossary. Use its terms in code, UI and docs. Do not invent synonyms (no "board" for Project, "card" for Task, "column" for Section).

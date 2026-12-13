@@ -1,4 +1,7 @@
-# BAsana
+# Remeberall
+
+Remeberall is the name people see; the code name is BAsana, and ids, paths, the binary and the Docker image stay `basana`.
+
 
 Captain's in-house replacement for Asana: projects, tasks, board / list / timeline views, comments and automations. One Go binary (standard library only, SQLite through cgo), plain JS/CSS embedded in it, data in one folder. App id `basana`, default port 8880.
 
@@ -134,7 +137,7 @@ A self-signed certificate the phone doesn't trust lets you browse after a warnin
 
 **Offline:** the service worker caches the app's own files (HTML, JS, CSS and icons) in a cache named after the release, and shows `offline.html` when the server can't be reached. API responses and downloads are never cached by the service worker.
 
-**Icons:** the placeholders in `web/img/` come from `go run ./tools/genicons web/img`, which draws a white tick on green. To use your own, replace `icon-64.png`, `icon-180.png`, `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` with PNGs of the same sizes. For the maskable one, fill the whole square and keep the artwork inside the central 80%. Then rebuild. Installed apps pick up a new icon only after a reinstall or Chrome's own refresh, which can take days.
+**Icons and logo:** the anchor badge icons in `web/img/` and the wide `logo-dark.png` are made from the square and wide artwork with `go run ./tools/genicons icons SQUARE.png web/img` and `go run ./tools/genicons logo WIDE.png web/img/logo-dark.png`. To change them, run those again with new artwork, or replace `icon-64.png`, `icon-180.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (artwork inside the central 80%) and `logo-dark.png` yourself, then rebuild. An installed app shows a new icon only after a reinstall or Chrome's own refresh, which can take days.
 
 ## Data and backups
 

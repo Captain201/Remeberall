@@ -81,7 +81,7 @@ function backups() {
 async function restore(x, btn) {
   const when = new Date(x.at).toLocaleString('en-AU', { timeZone: 'Australia/Brisbane', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const ok = await confirmBox({ title: 'Restore this backup?', danger: true, confirmLabel: 'Restore',
-    body: `This replaces ALL tasks, comments, projects and settings with how they were on ${when}. Anything changed since then is lost. BAsana makes a fresh backup of the current data first, so you can undo this by restoring that one. Everyone's browser reloads. People stay signed in, and uploaded files and Google connections are not touched.` });
+    body: `This replaces ALL tasks, comments, projects and settings with how they were on ${when}. Anything changed since then is lost. Remeberall makes a fresh backup of the current data first, so you can undo this by restoring that one. Everyone's browser reloads. People stay signed in, and uploaded files and Google connections are not touched.` });
   if (!ok) return; btn.disabled = true; btn.textContent = 'Restoring…';
   let r, j = {}; try { r = await fetch('/api/admin/restore', { method: 'POST', headers: { 'X-Requested-With': 'basana', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: x.name }) }); j = await r.json().catch(() => ({})); } catch { r = null; }
   if (!r || !r.ok) { btn.disabled = false; btn.textContent = 'Restore'; return toast((j && (j.error || j.message)) || 'The restore failed. Nothing was changed.', { kind: 'error' }); }

@@ -282,7 +282,7 @@ func (v *valCtx) checkParams(kind string, d *Def, params map[string]any) {
 					}
 				}
 				if !isRef && v.cx.userRow(s) == nil {
-					v.is.attn("%s: that person hasn't signed in to BAsana", d.Label)
+					v.is.attn("%s: that person hasn't signed in to Remeberall", d.Label)
 				}
 			} else if p.Required && d.Type != "task.assign" {
 				v.is.attn("%s: choose who", d.Label)

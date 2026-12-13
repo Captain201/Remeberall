@@ -2,6 +2,7 @@
 
 ## 0.19.0
 
+- **New name and look.** The app is now called Remeberall, with a new anchor icon and wide logo. Ids, paths, the binary and the Docker image are still `basana`.
 - **Accounts with their own passwords.** An admin creates them on the server with `basana user add NAME`. The first account keeps everything the Local user had. Passwords are stored as slow, salted hashes, and wrong guesses are slowed down and locked out after a few tries. Sign out is in the Account menu and also removes BAsana's copy of your data from that browser.
 - **Install it on your phone.** BAsana now works offline as an installed app: if the server can't be reached it opens from its cached files, or shows a short "You're offline" page. It has new app icons, larger touch targets, and room for the phone's notch and home bar.
 - **For whoever runs the server:** BAsana can serve HTTPS itself (`TLS_CERT`, `TLS_KEY`), listen on a chosen address (`LISTEN_ADDR`), keep the database elsewhere (`DB_PATH`), and back up from the command line (`basana backup PATH`). It has a `/healthz` check and logs one structured line per event. Everyone signs in again once after this update.

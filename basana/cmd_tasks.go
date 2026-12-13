@@ -1008,7 +1008,7 @@ func (cx *Cx) checkMentions(taskID int64, ms []string) error {
 	for _, u := range ms {
 		ur := cx.userRow(u)
 		if ur == nil || ur.Int("active") != 1 {
-			return bad("body", "Someone you mentioned isn't a BAsana user")
+			return bad("body", "Someone you mentioned isn't a Remeberall user")
 		}
 		if !cx.canSeeTaskAs(taskID, u) {
 			cannot = append(cannot, map[string]any{"id": u, "name": ur.Str("name")})

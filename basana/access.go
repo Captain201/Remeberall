@@ -148,7 +148,7 @@ func (cx *Cx) taskProjects(id int64) []int64 {
 func (cx *Cx) editorUser(id, field string) error {
 	u := cx.userRow(id)
 	if u == nil {
-		return bad(field, "That person hasn't signed in to BAsana yet")
+		return bad(field, "That person hasn't signed in to Remeberall yet")
 	}
 	if u.Int("active") != 1 {
 		return bad(field, "That person is inactive")
@@ -164,7 +164,7 @@ func (cx *Cx) editorUser(id, field string) error {
 func (cx *Cx) activeUser(id, field string) error {
 	u := cx.userRow(id)
 	if u == nil {
-		return bad(field, "That person hasn't signed in to BAsana yet")
+		return bad(field, "That person hasn't signed in to Remeberall yet")
 	}
 	if u.Int("active") != 1 {
 		return bad(field, "That person is inactive")

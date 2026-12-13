@@ -121,7 +121,7 @@ func (cx *Cx) noteDetails(taskID int64) bool {
 
 func (cx *Cx) actorLabel() (string, string) {
 	if cx.actor == "system" {
-		return "system", "BAsana"
+		return "system", "Remeberall"
 	}
 	if strings.HasPrefix(cx.actor, "automation:") {
 		id, _ := strconv.ParseInt(strings.TrimPrefix(cx.actor, "automation:"), 10, 64)

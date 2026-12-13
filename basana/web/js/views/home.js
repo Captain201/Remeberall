@@ -51,7 +51,7 @@ export function render() {
   const l = layout(), root = h('div.pad-v');
   const hr = new Date().toLocaleString('en-AU', { timeZone: 'Australia/Brisbane', hour: 'numeric', hour12: false }); const g = +hr < 12 ? 'Good morning' : +hr < 17 ? 'Good afternoon' : 'Good evening';
   root.append(h('div.ph', h('h1', `${g}, ${S.me.name.split(' ')[0]}`), h('span.grow'), h('button.btn.secondary.sm', { on: { click: () => { custom = !custom; window.dispatchEvent(new Event('basana:sel')); } } }, icon('settings', 13), custom ? 'Done' : 'Customise')));
-  if (!all('projects').length && !all('tasks').length) root.append(h('div.card', { style: { marginBottom: '16px' } }, h('div.empty', icon('folder', 28), h('p', 'Welcome to BAsana. Start by creating a project, or add a personal task below.'), St.editor() ? h('button.btn.primary', { on: { click: () => import('./projects.js').then(m => m.newProjectModal()) } }, 'Create a project') : null)));
+  if (!all('projects').length && !all('tasks').length) root.append(h('div.card', { style: { marginBottom: '16px' } }, h('div.empty', icon('folder', 28), h('p', 'Welcome to Remeberall. Start by creating a project, or add a personal task below.'), St.editor() ? h('button.btn.primary', { on: { click: () => import('./projects.js').then(m => m.newProjectModal()) } }, 'Create a project') : null)));
   const grid = h('div.dgrid' + (custom ? '.editing' : ''));
   const move = (from, to, after) => { const n = l.map(x => ({ ...x })); const [it] = n.splice(from, 1); let at = n.findIndex(x => x.id === l[to].id); if (at < 0) return; if (after) at++; n.splice(at, 0, it); save(n); };
   l.forEach((w, i) => {

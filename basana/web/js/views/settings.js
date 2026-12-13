@@ -32,7 +32,7 @@ export function render() {
   // Google
   const gc = h('div.card.w-m', h('h3', 'Google'));
   if (!g.enabled) gc.append(h('div.hint', 'Google isn’t set up on this server.'));
-  else if (!g.connected) gc.append(h('p.sub', 'Connect Google to link Drive files and emails to tasks and see your calendar. BAsana only ever reads.'), St.editor() ? h('a.btn.primary', { href: '/google/connect' }, icon('globe', 14), 'Connect Google') : h('div.hint', 'View-only users can’t connect Google.'));
+  else if (!g.connected) gc.append(h('p.sub', 'Connect Google to link Drive files and emails to tasks and see your calendar. Remeberall only ever reads.'), St.editor() ? h('a.btn.primary', { href: '/google/connect' }, icon('globe', 14), 'Connect Google') : h('div.hint', 'View-only users can’t connect Google.'));
   else {
     gc.append(h('div.row', icon('check', 16), h('span.grow', 'Connected as ' + g.email), g.state === 'broken' ? h('span.chip.overdue', 'Needs reconnecting') : null), g.last_sync_at ? h('div.hint', 'Last sync ' + ago(g.last_sync_at)) : null, g.state === 'broken' ? h('div.hint', { style: { color: 'var(--amber)' } }, g.detail) : null,
       h('div.mh', { style: { paddingLeft: 0 } }, 'Calendars to show'), (g.calendars || []).map(c => h('label.row', { style: { padding: '3px 0' } }, h('input', { type: 'checkbox', checked: c.selected, on: { change: e => { const cur = new Set((g.calendars || []).filter(x => x.selected).map(x => x.id)); e.target.checked ? cur.add(c.id) : cur.delete(c.id); cmd('google.select_calendars', { cal_ids: [...cur] }); } } }), c.summary)),
@@ -40,10 +40,10 @@ export function render() {
   }
   grid.append(gc);
   // Notifications
-  const nc = h('div.card.w-w', h('h3', 'Notifications'), h('p.hint', 'How loud each kind of notification is. “None” silences it. ' + (me.open_mode ? 'Notifications arrive in BAsana’s bell.' : 'Notifications arrive in BAsana and, through Captain’s Tools, on your devices.')));
+  const nc = h('div.card.w-w', h('h3', 'Notifications'), h('p.hint', 'How loud each kind of notification is. “None” silences it. ' + (me.open_mode ? 'Notifications arrive in Remeberall’s bell.' : 'Notifications arrive in Remeberall and, through Captain’s Tools, on your devices.')));
   (st.notif_types || []).forEach(t => nc.append(h('div.row', { style: { padding: '5px 0', borderBottom: '1px solid var(--line)' } }, h('span.grow', t.label), h('select.in', { style: { width: '110px' }, 'aria-label': t.label, on: { change: e => { lv[t.type] = e.target.value; cmd('notification.settings', { levels: lv }); } } }, LV.filter(l => rank(l) <= rank(t.max)).map(l => h('option', { value: l, selected: (lv[t.type] || t.default) === l }, l[0].toUpperCase() + l.slice(1)))))));
   grid.append(nc);
-  grid.append(h('div.card.w-m', h('h3', 'Data'), h('p.hint', 'BAsana keeps a copy of your data in this browser so it opens instantly.'), h('div.row.wrap', h('button.btn.secondary.sm', { on: { click: async () => { if (await confirmBox({ title: 'Clear local data?', body: 'BAsana reloads and downloads everything again.', confirmLabel: 'Clear and reload' })) { await clearLocal(); location.reload(); } } } }, 'Clear local data'), h('button.btn.secondary.sm', { on: { click: () => cmd('dashboard.save', { layout: [] }).then(() => toast('Dashboard reset')) } }, 'Reset dashboard'), h('a.btn.secondary.sm', { href: '/api/export?format=json', download: '' }, icon('dl', 13), 'Export my data'))));
+  grid.append(h('div.card.w-m', h('h3', 'Data'), h('p.hint', 'Remeberall keeps a copy of your data in this browser so it opens instantly.'), h('div.row.wrap', h('button.btn.secondary.sm', { on: { click: async () => { if (await confirmBox({ title: 'Clear local data?', body: 'Remeberall reloads and downloads everything again.', confirmLabel: 'Clear and reload' })) { await clearLocal(); location.reload(); } } } }, 'Clear local data'), h('button.btn.secondary.sm', { on: { click: () => cmd('dashboard.save', { layout: [] }).then(() => toast('Dashboard reset')) } }, 'Reset dashboard'), h('a.btn.secondary.sm', { href: '/api/export?format=json', download: '' }, icon('dl', 13), 'Export my data'))));
   const sc = h('div.card.w-m', { id: 'trash-anchor' }, h('h3', 'Keyboard'), h('p.hint', 'Press ? anywhere for the full list. Ctrl/Cmd+K searches everything.'));
   grid.append(sc);
   root.append(grid); return root;

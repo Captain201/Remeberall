@@ -41,7 +41,7 @@ func colNames(c *Conn, schema, table string) ([]string, error) {
 // restoreBackup replaces the live data with the named backup. It returns the name of the safety backup it made first.
 func (a *App) restoreBackup(name, by string) (string, error) {
 	if !backupName.MatchString(name) {
-		return "", errors.New("That isn't a BAsana backup")
+		return "", errors.New("That isn't a Remeberall backup")
 	}
 	src := filepath.Join(a.backupDir(), name)
 	if _, err := os.Stat(src); err != nil {
@@ -71,11 +71,11 @@ func (a *App) restoreBackup(name, by string) (string, error) {
 	}
 	if err := migrate(tdb); err != nil {
 		tdb.Close()
-		return "", errors.New("That backup is from a newer version of BAsana than this one, so nothing was changed")
+		return "", errors.New("That backup is from a newer version of Remeberall than this one, so nothing was changed")
 	}
 	if r, _ := tc.One("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('tasks','users','projects')"); r.Int("n") != 3 {
 		tdb.Close()
-		return "", errors.New("That file doesn't look like a BAsana backup")
+		return "", errors.New("That file doesn't look like a Remeberall backup")
 	}
 	tdb.Close()
 

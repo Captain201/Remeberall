@@ -215,7 +215,7 @@ export function cmd(op, args = {}, o = {}) {
       rollback(cid);
       if (!o.quiet) { if (j.code === 'blocked' && o.onBlocked) o.onBlocked(j); else toast(j.error || 'Something went wrong', { kind: 'error' }); }
       return j;
-    } catch (e) { rollback(cid); startProbe(); toast("Couldn't reach the server. Your change wasn't saved. BAsana will reconnect on its own.", { kind: 'error' }); return { ok: false, code: 'network' }; }
+    } catch (e) { rollback(cid); startProbe(); toast("Couldn't reach the server. Your change wasn't saved. Remeberall will reconnect on its own.", { kind: 'error' }); return { ok: false, code: 'network' }; }
     finally { inflight--; }
   };
   const p = q.then(run, run); q = p.catch(() => { }); return p;
@@ -252,7 +252,7 @@ export async function init(onStage) {
 
 // ---------- derived helpers ----------
 export const user = id => id ? get('users', id) : null;
-export const uname = id => (user(id) || {}).name || (id === 'system' ? 'BAsana' : 'Someone');
+export const uname = id => (user(id) || {}).name || (id === 'system' ? 'Remeberall' : 'Someone');
 export const status = id => get('statuses', id);
 export const project = id => get('projects', id);
 export const task = id => get('tasks', id);

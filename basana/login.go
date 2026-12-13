@@ -54,7 +54,7 @@ func (a *App) handleLogin(w http.ResponseWriter, r *http.Request) {
 	// A plain HTML form cannot send X-Requested-With, so the gate lets /login through and this stricter
 	// Origin/Referer check (plus SameSite cookies) stands in for it.
 	if !a.strictSameOrigin(r) {
-		a.signedOutPage(w, 403, "Request refused. Open BAsana from its own address and try again.")
+		a.signedOutPage(w, 403, "Request refused. Open Remeberall from its own address and try again.")
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)

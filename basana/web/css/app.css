@@ -1,4 +1,4 @@
-/* BAsana styles. Tokens follow quote-register (docs/07 section 2). Dark theme only. */
+/* Remeberall styles. Tokens follow quote-register (docs/07 section 2). Dark theme only. */
 :root{
   --bg:#161514; --bg-2:#1b1a18; --card:#211f1d; --card-2:#2a2825; --line:#3f3b36;
   --text:#faf8f3; --muted:#c4bfb6; --faint:#a09b92;

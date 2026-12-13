@@ -85,7 +85,7 @@ func (a *App) schedTick(now time.Time) {
 func mustTime(s string) time.Time { t, _ := time.Parse(time.RFC3339, s); return t }
 
 func (a *App) sysCx(c *Conn) *Cx {
-	cx := a.newCx(c, &User{ID: "system", Name: "BAsana", Access: "editor"}, true, nil)
+	cx := a.newCx(c, &User{ID: "system", Name: "Remeberall", Access: "editor"}, true, nil)
 	cx.actor = "system"
 	return cx
 }
