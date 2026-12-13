@@ -18,7 +18,9 @@ Environment (see [`14-operations.md`](14-operations.md)): `SSO_SECRET`, `SSO_AUD
 
 With `SSO_SECRET` **unset**, BAsana switches SSO and notifications off and runs **open**, as the baseline allows (baseline 4), for office-network use and local development: every visitor is signed in as one built-in editor and Admin User `local` ("Local user") and a permanent banner says "Sign-in is off: everyone is the Local user". Open mode is **refused at start-up when `APP_URL` is https** (a public-facing address must have SSO), and `BASANA_DEV_USER=<id>:<name>:<editor|viewer>` can replace the Local user to test roles. Open mode exists mainly so the first build can be tried before Captain's Tools is wired up; production always sets `SSO_SECRET`. Google features require real Users, so they stay off in open mode.
 
-**Shared password (standalone).** In open mode, `BASANA_PASSWORD` (8+ characters) puts a sign-in page in front of the app: `POST /login` (form field `password`, Origin-checked, wrong guesses cost one second each and are serialised) creates a normal `sessions` row for the Local user and sets `basana_session`; `POST /logout` (with `X-Requested-With: basana`) ends that browser's session. Ignored when `SSO_SECRET` is set. Code: `password.go`.
+**Shared password (standalone).** In open mode, `BASANA_PASSWORD` (8+ characters) puts a sign-in page in front of the app: `POST /login` (form field `password`, Origin-checked, wrong guesses cost one second each and are serialised) creates a normal `sessions` row for the Local user and sets `basana_session`; `POST /logout` (with `X-Requested-With: basana`) ends that browser's session. Ignored when `SSO_SECRET` is set. Code: `login.go`.
+
+**Local accounts (standalone, v0.19.0).** Without `SSO_SECRET`, accounts created with `basana user add` (table `accounts`, migration 2, PBKDF2 hashes) take precedence over the shared password; `AUTH_MODE=accounts` requires them even before the first exists. The first account takes over the Local user. Sessions in every mode store only the SHA-256 of the token. Code: `accounts.go`, `passwords.go`, `sessions.go`, `login.go`; operator guide in `README.md`.
 
 ## 2. Sign-in (SSO)
 

@@ -2,11 +2,11 @@ package main
 
 import (
 	"net/http"
-	"time"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Fast settings for every test in the package: real PBKDF2 cost and the one-second failure delay would make

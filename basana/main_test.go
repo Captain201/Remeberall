@@ -2,8 +2,8 @@ package main
 
 import (
 	"flag"
-	"path/filepath"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"

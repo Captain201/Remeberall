@@ -128,21 +128,21 @@ func main() {
 
 // App holds what every handler needs.
 type App struct {
-	cfg        Config
-	db         *DB
-	static     *staticFiles
-	started    time.Time
-	hub        *Hub
-	jti        *jtiSet
-	lim        *limiter
-	engine     *Engine
-	openOnce   sync.Once
-	loginLim   *loginLimiter
+	cfg      Config
+	db       *DB
+	static   *staticFiles
+	started  time.Time
+	hub      *Hub
+	jti      *jtiSet
+	lim      *limiter
+	engine   *Engine
+	openOnce sync.Once
+	loginLim *loginLimiter
 	// haveAccounts / accountsChecked: see accountsExist (accounts.go)
 	haveAccounts    atomic.Bool
 	accountsChecked atomic.Int64
-	outboxKick chan struct{}
-	stop       chan struct{}
+	outboxKick      chan struct{}
+	stop            chan struct{}
 }
 
 func newApp(cfg Config, db *DB) *App {

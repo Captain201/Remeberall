@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0
+
+- **Accounts with their own passwords.** An admin creates them on the server with `basana user add NAME`. The first account keeps everything the Local user had. Passwords are stored as slow, salted hashes, and wrong guesses are slowed down and locked out after a few tries. Sign out is in the Account menu and also removes BAsana's copy of your data from that browser.
+- **Install it on your phone.** BAsana now works offline as an installed app: if the server can't be reached it opens from its cached files, or shows a short "You're offline" page. It has new app icons, larger touch targets, and room for the phone's notch and home bar.
+- **For whoever runs the server:** BAsana can serve HTTPS itself (`TLS_CERT`, `TLS_KEY`), listen on a chosen address (`LISTEN_ADDR`), keep the database elsewhere (`DB_PATH`), and back up from the command line (`basana backup PATH`). It has a `/healthz` check and logs one structured line per event. Everyone signs in again once after this update.
+
 ## 0.18.0
 
 - **Password sign-in for standalone use.** Without Captain's Tools, set `BASANA_PASSWORD` (at least 8 characters) and BAsana asks for that password before opening. Everyone who signs in is the one built-in Local user. Sign out is in the Account menu. Sessions last `SSO_SESSION_HOURS`. Leave it empty to keep the old open mode.

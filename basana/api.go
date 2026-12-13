@@ -3,10 +3,10 @@ package main
 // Small plain endpoints: /api/me, /api/version, /api/activity, /api/runs, admin About data.
 
 import (
-	"io"
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -124,7 +124,7 @@ func (a *App) handleRuns(w http.ResponseWriter, r *http.Request, u *User) {
 // handleAbout: GET /api/admin/about (docs/11 section 8, docs/14).
 func (a *App) handleAbout(w http.ResponseWriter, r *http.Request, u *User) {
 	out := map[string]any{"version": Version, "commit": commit, "built": built, "tz": a.cfg.TZ, "app_url": a.cfg.AppURL, "open_mode": a.cfg.SSOSecret == "", "password_login": a.ownLogin(), "auth_mode": a.authMode(),
-		"sso":   map[string]any{"configured": a.cfg.SSOSecret != "", "audience": a.cfg.SSOAudience, "login_url": a.cfg.SSOLoginURL},
+		"sso":    map[string]any{"configured": a.cfg.SSOSecret != "", "audience": a.cfg.SSOAudience, "login_url": a.cfg.SSOLoginURL},
 		"google": map[string]any{"enabled": a.cfg.GoogleEnabled()}}
 	if fi, err := os.Stat(a.cfg.DBPath); err == nil {
 		out["db_bytes"] = fi.Size()
