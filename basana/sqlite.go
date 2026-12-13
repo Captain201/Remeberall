@@ -209,9 +209,13 @@ func (c *Conn) One(q string, args ...any) (Row, error) {
 
 // DB serialises all access to the single connection.
 type DB struct {
-	mu sync.Mutex
-	c  *Conn
+	mu     sync.Mutex
+	c      *Conn
+	closed bool
 }
+
+// errClosed is returned by Do and Tx after Close (a background task finishing during shutdown).
+var errClosed = errors.New("database is closed")
 
 func OpenDB(path string) (*DB, error) {
 	c, err := openConn(path)
@@ -225,6 +229,9 @@ func OpenDB(path string) (*DB, error) {
 func (d *DB) Do(fn func(c *Conn) error) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.closed {
+		return errClosed
+	}
 	return fn(d.c)
 }
 
@@ -232,6 +239,9 @@ func (d *DB) Do(fn func(c *Conn) error) error {
 func (d *DB) Tx(fn func(c *Conn) error) (err error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.closed {
+		return errClosed
+	}
 	if err = d.c.Script("BEGIN IMMEDIATE"); err != nil {
 		return err
 	}
@@ -250,9 +260,17 @@ func (d *DB) Tx(fn func(c *Conn) error) (err error) {
 	return d.c.Script("COMMIT")
 }
 
-// Close flushes and closes the database (called on shutdown).
+// Close checkpoints the WAL into the main file and closes the database (called on shutdown). It waits for any
+// running Do/Tx to finish (the mutex), and later calls get errClosed instead of touching a closed handle.
 func (d *DB) Close() {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	C.sqlite3_close(d.c.h)
+	if d.closed {
+		return
+	}
+	d.closed = true
+	d.c.Script("PRAGMA wal_checkpoint(TRUNCATE)") // best effort: leave a self-contained basana.db behind
+	if rc := C.sqlite3_close(d.c.h); rc != C.SQLITE_OK {
+		C.sqlite3_close_v2(d.c.h) // statements still open: let SQLite close once they are finalised
+	}
 }

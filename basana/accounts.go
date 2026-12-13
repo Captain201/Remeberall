@@ -216,7 +216,7 @@ func runUserCommand(args []string) int {
 		fmt.Fprintf(os.Stderr, "usage: basana user %s NAME\n", sub)
 		return 2
 	}
-	a, closeDB, err := openAppForCLI()
+	a, closeDB, err := openAppForCLI(true, true)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "basana:", err)
 		return 1
@@ -297,16 +297,19 @@ func readNewPassword() (string, error) {
 	return pw, nil
 }
 
-// openAppForCLI opens the database the server uses, as the user that owns it (see dropToOwnerOf), and runs
-// migrations so a command works on a database that has not been started yet.
-func openAppForCLI() (*App, func(), error) {
+// openAppForCLI opens the database the server uses. asOwner switches to the user that owns it first (see
+// dropToOwnerOf), for commands that write to it. With migrations, a command also works on a database the
+// server has not started yet (`basana user add` before the first start).
+func openAppForCLI(runMigrations, asOwner bool) (*App, func(), error) {
 	cfg, err := loadConfig()
 	if err != nil {
 		return nil, nil, err
 	}
 	time.Local = cfg.Loc
-	if err := dropToOwnerOf(cfg.DBPath, cfg.DataDir); err != nil {
-		return nil, nil, fmt.Errorf("could not switch to the database owner: %w", err)
+	if asOwner {
+		if err := dropToOwnerOf(cfg.DBPath, cfg.DataDir); err != nil {
+			return nil, nil, fmt.Errorf("could not switch to the database owner: %w", err)
+		}
 	}
 	if err := os.MkdirAll(cfg.DataDir, 0o750); err != nil {
 		return nil, nil, err
@@ -315,9 +318,11 @@ func openAppForCLI() (*App, func(), error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("cannot open %s: %w", cfg.DBPath, err)
 	}
-	if err := migrate(db); err != nil {
-		db.Close()
-		return nil, nil, err
+	if runMigrations {
+		if err := migrate(db); err != nil {
+			db.Close()
+			return nil, nil, err
+		}
 	}
 	return newApp(cfg, db), db.Close, nil
 }

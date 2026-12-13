@@ -83,3 +83,22 @@ func dropToOwnerOf(paths ...string) error {
 	}
 	return nil
 }
+
+// giveSideFilesToOwner: when root opened the database while the server was stopped, SQLite may have created the
+// -wal and -shm files as root. Hand them to the database's owner so the server can open them later.
+func giveSideFilesToOwner(dbPath string) {
+	if os.Getuid() != 0 {
+		return
+	}
+	st, err := os.Stat(dbPath)
+	if err != nil {
+		return
+	}
+	sys, ok := st.Sys().(*syscall.Stat_t)
+	if !ok || sys.Uid == 0 {
+		return
+	}
+	for _, p := range []string{dbPath + "-wal", dbPath + "-shm"} {
+		os.Lchown(p, int(sys.Uid), int(sys.Gid)) // missing files are fine: SQLite removes them on a clean close
+	}
+}
