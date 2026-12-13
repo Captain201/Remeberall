@@ -1,6 +1,8 @@
 package main
 
 import (
+	"flag"
+	"path/filepath"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -15,6 +17,9 @@ func TestConfigFailsFast(t *testing.T) {
 		"bad audience":  {"SSO_AUDIENCE": "Bad_Name"},
 		"open on https": {"APP_URL": "https://basana.example.com.au"},
 		"bad hours":     {"SSO_SESSION_HOURS": "-3"},
+		"half tls":      {"TLS_CERT": "/etc/ssl/basana.crt"},
+		"bad listen":    {"LISTEN_ADDR": "8880"},
+		"open on tls":   {"TLS_CERT": "/c", "TLS_KEY": "/k"},
 	}
 	for name, env := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -37,6 +42,25 @@ func TestConfigDefaults(t *testing.T) {
 	}
 	if c.Port != "8880" || c.SSOAudience != "basana" || c.BackupKeep != 14 || c.MaxUploadMB != 25 {
 		t.Fatalf("unexpected defaults: %+v", c)
+	}
+	if c.ListenAddr != ":8880" || c.DBPath != filepath.Join(c.DataDir, "basana.db") || c.TLSEnabled() {
+		t.Fatalf("unexpected listen/db/tls defaults: %q %q %v", c.ListenAddr, c.DBPath, c.TLSEnabled())
+	}
+}
+
+func TestFlagsOverrideEnvironment(t *testing.T) {
+	t.Setenv("SSO_SECRET", "")
+	t.Setenv("LISTEN_ADDR", ":1111")
+	t.Setenv("DB_PATH", "")
+	if err := parseFlags(flag.NewFlagSet("t", flag.ContinueOnError), []string{"-listen", "127.0.0.1:2222", "-db", "/tmp/x.db"}); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ListenAddr != "127.0.0.1:2222" || c.DBPath != "/tmp/x.db" {
+		t.Fatalf("flags not applied: %q %q", c.ListenAddr, c.DBPath)
 	}
 }
 

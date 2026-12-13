@@ -187,6 +187,7 @@ func copyFile(src, dst string) error {
 
 // handleRestore: POST /api/admin/restore {"name": "basana-YYYYMMDD-HHMMSS.db"}
 func (a *App) handleRestore(w http.ResponseWriter, r *http.Request, u *User) {
+	extendDeadlines(w, longTransfer)
 	var in struct {
 		Name string `json:"name"`
 	}

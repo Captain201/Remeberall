@@ -696,6 +696,7 @@ func (s stringWriter) Write(p []byte) (int, error) { return s.b.Write(p) }
 const SchemaVersion = 1
 
 func (a *App) handleBootstrap(w http.ResponseWriter, r *http.Request, u *User) {
+	extendDeadlines(w, longTransfer) // the whole dataset, possibly over a slow phone connection
 	b, _, err := a.bootstrapBytes(u)
 	if err != nil {
 		jsonErr(w, 500, "internal", "Could not build the data set")
@@ -820,6 +821,7 @@ func (a *App) handleDelta(w http.ResponseWriter, r *http.Request, u *User) {
 // ---------- stream (Server-Sent Events) ----------
 
 func (a *App) handleStream(w http.ResponseWriter, r *http.Request, u *User) {
+	extendDeadlines(w, 0) // the stream stays open; the 15-second ping notices a dead connection
 	fl, ok := w.(http.Flusher)
 	if !ok {
 		jsonErr(w, 500, "internal", "Streaming not supported")

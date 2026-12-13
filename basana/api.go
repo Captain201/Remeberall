@@ -125,7 +125,7 @@ func (a *App) handleAbout(w http.ResponseWriter, r *http.Request, u *User) {
 	out := map[string]any{"version": Version, "commit": commit, "built": built, "tz": a.cfg.TZ, "app_url": a.cfg.AppURL, "open_mode": a.cfg.SSOSecret == "", "password_login": a.passwordMode(),
 		"sso":   map[string]any{"configured": a.cfg.SSOSecret != "", "audience": a.cfg.SSOAudience, "login_url": a.cfg.SSOLoginURL},
 		"google": map[string]any{"enabled": a.cfg.GoogleEnabled()}}
-	if fi, err := os.Stat(a.cfg.DataDir + "/basana.db"); err == nil {
+	if fi, err := os.Stat(a.cfg.DBPath); err == nil {
 		out["db_bytes"] = fi.Size()
 	}
 	a.db.Do(func(c *Conn) error {

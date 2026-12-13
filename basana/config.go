@@ -4,7 +4,9 @@ import (
 	"encoding/base64"
 	"fmt"
 	"log"
+	"net"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -14,7 +16,11 @@ import (
 // A bad or missing required value stops start-up with a clear message.
 type Config struct {
 	Port        string
+	ListenAddr  string // LISTEN_ADDR / -listen, default ":"+PORT
 	DataDir     string
+	DBPath      string // DB_PATH / -db, default DATA_DIR/basana.db
+	TLSCert     string // TLS_CERT / -tls-cert: with TLS_KEY, serve HTTPS natively
+	TLSKey      string // TLS_KEY / -tls-key
 	TZ          string
 	Loc         *time.Location
 	AppURL      string
@@ -71,7 +77,13 @@ func (c Config) roleAccess(role string) string {
 	return c.DefaultRole
 }
 
-func (c Config) HTTPS() bool { return strings.HasPrefix(strings.ToLower(c.AppURL), "https://") }
+// HTTPS: people reach BAsana over https, either served natively (TLS_CERT) or through a TLS proxy (APP_URL https).
+func (c Config) HTTPS() bool {
+	return c.TLSEnabled() || strings.HasPrefix(strings.ToLower(c.AppURL), "https://")
+}
+
+// TLSEnabled: this process terminates TLS itself.
+func (c Config) TLSEnabled() bool { return c.TLSCert != "" && c.TLSKey != "" }
 
 func loadConfig() (Config, error) {
 	env := func(k, d string) string {
@@ -166,9 +178,6 @@ func loadConfig() (Config, error) {
 		if len(parts) != 3 || (parts[2] != "editor" && parts[2] != "viewer") {
 			return c, fmt.Errorf("BASANA_DEV_USER must look like id:name:editor or id:name:viewer")
 		}
-		if c.HTTPS() {
-			return c, fmt.Errorf("BASANA_DEV_USER is refused when APP_URL is https")
-		}
 		c.DevUser = &DevUser{parts[0], parts[1], parts[2]}
 	}
 	c.SecretKey = os.Getenv("BASANA_SECRET_KEY")
@@ -191,6 +200,18 @@ func loadConfig() (Config, error) {
 	if _, err = strconv.Atoi(c.Port); err != nil {
 		return c, fmt.Errorf("PORT must be a number (got %q)", c.Port)
 	}
+	c.ListenAddr = env("LISTEN_ADDR", ":"+c.Port)
+	if _, _, e := net.SplitHostPort(c.ListenAddr); e != nil {
+		return c, fmt.Errorf("LISTEN_ADDR must look like :8880 or 192.168.1.10:8880 (got %q)", c.ListenAddr)
+	}
+	c.DBPath = env("DB_PATH", filepath.Join(c.DataDir, "basana.db"))
+	c.TLSCert, c.TLSKey = env("TLS_CERT", ""), env("TLS_KEY", "")
+	if (c.TLSCert == "") != (c.TLSKey == "") {
+		return c, fmt.Errorf("set both TLS_CERT and TLS_KEY to serve HTTPS, or neither to serve HTTP")
+	}
+	if c.DevUser != nil && c.HTTPS() {
+		return c, fmt.Errorf("BASANA_DEV_USER is refused when serving https (APP_URL https or TLS_CERT set)")
+	}
 	if c.Loc, err = time.LoadLocation(c.TZ); err != nil {
 		return c, fmt.Errorf("TZ %q is not a known time zone", c.TZ)
 	}
@@ -207,8 +228,8 @@ func loadConfig() (Config, error) {
 	if c.Password != "" && c.SSOSecret != "" {
 		log.Printf("[boot] BASANA_PASSWORD is ignored because SSO_SECRET is set (Captain's Tools sign-in is used)")
 	}
-	if c.SSOSecret == "" && c.HTTPS() {
-		return c, fmt.Errorf("SSO_SECRET is empty but APP_URL is https: open mode is only allowed on the office network over http")
+	if c.SSOSecret == "" && c.Password == "" && c.HTTPS() {
+		return c, fmt.Errorf("serving https with no sign-in: set BASANA_PASSWORD or SSO_SECRET (open mode is only allowed over plain http on a private network)")
 	}
 	return c, nil
 }

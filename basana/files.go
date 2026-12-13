@@ -52,6 +52,7 @@ func cleanFilename(s string) string {
 
 // handleUpload: POST /api/upload?task=ID (multipart, field "file").
 func (a *App) handleUpload(w http.ResponseWriter, r *http.Request, u *User) {
+	extendDeadlines(w, longTransfer)
 	if !u.Editor() {
 		jsonErr(w, 403, "readonly", "You have view-only access")
 		return
@@ -136,6 +137,7 @@ func (a *App) handleUpload(w http.ResponseWriter, r *http.Request, u *User) {
 
 // handleDownload: GET /files/{id}/{filename}
 func (a *App) handleDownload(w http.ResponseWriter, r *http.Request, u *User) {
+	extendDeadlines(w, longTransfer)
 	id := atoi64(r.PathValue("id"))
 	var at Row
 	ok := false
@@ -320,6 +322,7 @@ func (a *App) handleBackupNow(w http.ResponseWriter, r *http.Request, u *User) {
 }
 
 func (a *App) handleBackups(w http.ResponseWriter, r *http.Request, u *User) {
+	extendDeadlines(w, longTransfer)
 	if n := r.PathValue("name"); n != "" {
 		if !regexp.MustCompile(`^basana-[0-9-]+\.db$`).MatchString(n) {
 			http.NotFound(w, r)
@@ -376,6 +379,7 @@ func (a *App) nextBackupAt() time.Time {
 // ---------- export ----------
 
 func (a *App) handleExport(w http.ResponseWriter, r *http.Request, u *User) {
+	extendDeadlines(w, longTransfer)
 	pid := atoi64(r.URL.Query().Get("project"))
 	format := r.URL.Query().Get("format")
 	var p Row

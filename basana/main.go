@@ -6,11 +6,14 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"embed"
+	"flag"
 	"fmt"
 	"io"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -28,9 +31,12 @@ var assets embed.FS
 const runUID = 10001
 
 func main() {
-	// `basana healthcheck` is what the Docker HEALTHCHECK runs (the image has no shell, curl or wget).
-	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
-		os.Exit(healthcheck())
+	code, serveArgs := runCLI(os.Args[1:])
+	if code >= 0 {
+		os.Exit(code)
+	}
+	if err := parseFlags(flag.NewFlagSet("basana", flag.ExitOnError), serveArgs); err != nil {
+		log.Fatalf("[boot] %v", err)
 	}
 	log.SetFlags(log.LstdFlags | log.Lmsgprefix)
 
@@ -40,9 +46,20 @@ func main() {
 	}
 	time.Local = cfg.Loc
 
-	// Prepare the data folder while still root, then give up root before touching anything else.
+	// While still root (if started as root): prepare the data folder, open the socket (so ports below 1024
+	// work) and read the TLS key (so a root-only key file works). Then give up root before anything else.
 	if err := prepareDataDir(cfg.DataDir); err != nil {
 		log.Fatalf("[boot] data folder %s: %v", cfg.DataDir, err)
+	}
+	ln, err := listen(cfg)
+	if err != nil {
+		log.Fatalf("[boot] cannot listen on %s: %v", cfg.ListenAddr, err)
+	}
+	var certs *certReloader
+	if cfg.TLSEnabled() {
+		if certs, err = newCertReloader(cfg.TLSCert, cfg.TLSKey); err != nil {
+			log.Fatalf("[boot] TLS certificate: %v", err)
+		}
 	}
 	if err := dropPrivileges(); err != nil {
 		log.Fatalf("[boot] could not drop privileges: %v", err)
@@ -50,10 +67,13 @@ func main() {
 	if err := ensureDataSubdirs(cfg.DataDir); err != nil {
 		log.Fatalf("[boot] data folder %s: %v (the folder must be owned by UID %d: sudo chown -R %d:%d data)", cfg.DataDir, err, runUID, runUID, runUID)
 	}
+	if err := os.MkdirAll(filepath.Dir(cfg.DBPath), 0o750); err != nil {
+		log.Fatalf("[db] database folder: %v", err)
+	}
 
-	db, err := OpenDB(filepath.Join(cfg.DataDir, "basana.db"))
+	db, err := OpenDB(cfg.DBPath)
 	if err != nil {
-		log.Fatalf("[db] cannot open database: %v", err)
+		log.Fatalf("[db] cannot open database %s: %v", cfg.DBPath, err)
 	}
 	defer db.Close()
 
@@ -69,31 +89,41 @@ func main() {
 	}
 	app.static = newStatic(web)
 
-	srv := &http.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           app.routes(),
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       120 * time.Second,
+	srv := newServer(cfg, app.routes())
+	scheme := "http"
+	if certs != nil {
+		srv.TLSConfig = tlsConfig(certs)
+		scheme = "https"
 	}
-	log.Printf("[boot] BAsana %s (%s) built %s, port %s, data %s, sso=%v, tz=%s",
-		Version, commit, built, cfg.Port, cfg.DataDir, cfg.SSOSecret != "", cfg.TZ)
+	log.Printf("[boot] BAsana %s (%s) built %s, listening %s://%s, data %s, db %s, sso=%v, tz=%s",
+		Version, commit, built, scheme, cfg.ListenAddr, cfg.DataDir, cfg.DBPath, cfg.SSOSecret != "", cfg.TZ)
 	log.Printf("[boot] admins from BASANA_ADMINS: %d", len(cfg.AdminIDs))
 	app.startBackground()
 
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		var err error
+		if certs != nil {
+			err = srv.ServeTLS(ln, "", "") // certificates come from TLSConfig.GetCertificate
+		} else {
+			err = srv.Serve(ln)
+		}
+		if err != nil && err != http.ErrServerClosed {
 			log.Fatalf("[boot] server: %v", err)
 		}
 	}()
 
+	// Graceful shutdown on SIGTERM (systemd, OpenRC, docker stop) or SIGINT (Ctrl+C): stop accepting requests,
+	// let running ones finish (10 s), stop background work, then the deferred db.Close() checkpoints and closes.
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
-	<-stop
-	log.Printf("[boot] shutting down")
-	close(app.stop)
+	sig := <-stop
+	log.Printf("[boot] shutting down (%v)", sig)
+	app.hub.closeAll() // live streams never go idle on their own
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(ctx)
+	close(app.stop)
+	log.Printf("[boot] stopped")
 }
 
 // App holds what every handler needs.
@@ -171,14 +201,26 @@ func (a *App) routes() http.Handler {
 	return securityHeadersFor(a.cfg.GoogleEnabled(), a.gate(mux))
 }
 
-// healthcheck asks the local server for /api/health. Exit 0 = healthy.
+// healthcheck asks the local server for /api/health. Exit 0 = healthy. It reads the same settings as the server,
+// so it follows LISTEN_ADDR and TLS (the certificate is not checked: this only ever talks to itself).
 func healthcheck() int {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8880"
+	cfg, err := loadConfig()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
 	}
-	c := http.Client{Timeout: 2 * time.Second}
-	resp, err := c.Get("http://127.0.0.1:" + port + "/api/health")
+	host, port, _ := net.SplitHostPort(cfg.ListenAddr)
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	scheme := "http"
+	tr := &http.Transport{}
+	if cfg.TLSEnabled() {
+		scheme = "https"
+		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} // talking to ourselves; see above
+	}
+	c := http.Client{Timeout: 3 * time.Second, Transport: tr}
+	resp, err := c.Get(scheme + "://" + net.JoinHostPort(host, port) + "/api/health")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

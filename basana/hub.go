@@ -90,6 +90,15 @@ func (h *Hub) closeUser(id string) {
 	h.mu.Unlock()
 }
 
+// closeAll ends every open stream (shutdown), so the server does not wait for them.
+func (h *Hub) closeAll() {
+	h.mu.Lock()
+	for s := range h.subs {
+		s.close()
+	}
+	h.mu.Unlock()
+}
+
 func (h *Hub) count() int {
 	h.mu.Lock()
 	defer h.mu.Unlock()
