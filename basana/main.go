@@ -32,6 +32,7 @@ var assets embed.FS
 const runUID = 10001
 
 func main() {
+	setupLogging()
 	code, serveArgs := runCLI(os.Args[1:])
 	if code >= 0 {
 		os.Exit(code)
@@ -39,8 +40,6 @@ func main() {
 	if err := parseFlags(flag.NewFlagSet("basana", flag.ExitOnError), serveArgs); err != nil {
 		log.Fatalf("[boot] %v", err)
 	}
-	log.SetFlags(log.LstdFlags | log.Lmsgprefix)
-
 	cfg, err := loadConfig()
 	if err != nil {
 		log.Fatalf("[boot] configuration problem: %v", err)
@@ -163,6 +162,7 @@ func (a *App) startBackground() {
 
 func (a *App) routes() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", a.handleHealthz)
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		// Public and minimal on purpose (baseline section 8): nothing but ok.
 		w.Header().Set("Content-Type", "application/json")
@@ -206,7 +206,7 @@ func (a *App) routes() http.Handler {
 	return securityHeadersFor(a.cfg.GoogleEnabled(), a.secureRequest, a.gate(mux))
 }
 
-// healthcheck asks the local server for /api/health. Exit 0 = healthy. It reads the same settings as the server,
+// healthcheck asks the local server for /healthz (so it also checks the database). Exit 0 = healthy. It reads the same settings as the server,
 // so it follows LISTEN_ADDR and TLS (the certificate is not checked: this only ever talks to itself).
 func healthcheck() int {
 	cfg, err := loadConfig()
@@ -225,7 +225,7 @@ func healthcheck() int {
 		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} // talking to ourselves; see above
 	}
 	c := http.Client{Timeout: 3 * time.Second, Transport: tr}
-	resp, err := c.Get(scheme + "://" + net.JoinHostPort(host, port) + "/api/health")
+	resp, err := c.Get(scheme + "://" + net.JoinHostPort(host, port) + "/healthz")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

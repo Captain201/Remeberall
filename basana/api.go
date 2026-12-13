@@ -3,6 +3,7 @@ package main
 // Small plain endpoints: /api/me, /api/version, /api/activity, /api/runs, admin About data.
 
 import (
+	"io"
 	_ "embed"
 	"encoding/json"
 	"fmt"
@@ -178,4 +179,24 @@ func (a *App) ctHome() string {
 		return a.cfg.SSOLoginURL
 	}
 	return ""
+}
+
+// handleHealthz: GET /healthz, no sign-in. 200 "ok" only when the database answers; 503 otherwise. It says
+// nothing else (no version, no counts), so it is safe to expose to a monitor.
+func (a *App) handleHealthz(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	err := a.db.Do(func(c *Conn) error {
+		row, err := c.One("SELECT 1 AS ok")
+		if err == nil && row.Int("ok") != 1 {
+			err = errClosed
+		}
+		return err
+	})
+	if err != nil {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		io.WriteString(w, "unavailable\n")
+		return
+	}
+	io.WriteString(w, "ok\n")
 }

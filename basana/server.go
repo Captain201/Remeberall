@@ -28,7 +28,7 @@ func newServer(cfg Config, h http.Handler) *http.Server {
 		ReadTimeout:       readTimeout,
 		WriteTimeout:      writeTimeout,
 		IdleTimeout:       idleTimeout,
-		ErrorLog:          log.New(os.Stdout, "[http] ", 0),
+		ErrorLog:          log.New(log.Writer(), "[http] ", 0), // through the structured writer (logging.go)
 	}
 	return srv
 }

@@ -320,7 +320,7 @@ func htmlEsc(s string) string {
 // publicPaths may be fetched without a session (docs/11 section 2). App shell JS/CSS are NOT public.
 func publicPath(p string) bool {
 	switch p {
-	case "/api/health", "/favicon.ico", "/manifest.webmanifest", "/sw.js", "/offline.html", "/sso", "/sso/logout", "/ct/receipt", "/ct/status", "/login":
+	case "/api/health", "/healthz", "/favicon.ico", "/manifest.webmanifest", "/sw.js", "/offline.html", "/sso", "/sso/logout", "/ct/receipt", "/ct/status", "/login":
 		return true
 	}
 	return strings.HasPrefix(p, "/img/logo-") || strings.HasPrefix(p, "/img/icon-")
